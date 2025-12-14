@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SWIFT_SRC="$ROOT_DIR/cli/tuner.swift"
+BUILD_DIR="$ROOT_DIR/build"
+BIN="$BUILD_DIR/tuner"
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  if [[ -x "$BIN" ]]; then
+    "$BIN" --help
+    exit 0
+  fi
+  cat <<'EOF'
+tuner — afinador de guitarra en terminal (EADGBE)
+
+Uso:
+  tuner
+
+Opciones:
+  --a4 <hz>        Calibración (default 440)
+  --no-hz          Ocultar Hz
+  --target <E2|A2|D3|G3|B3|E4>  Afinar una cuerda específica
+  --debug          Mostrar claridad/RMS
+  -h, --help       Ayuda
+
+Instalación global:
+  ./install.sh
+EOF
+  exit 0
+fi
+
+mkdir -p "$BUILD_DIR"
+
+if [[ ! -x "$BIN" || "$SWIFT_SRC" -nt "$BIN" ]]; then
+  if ! command -v swiftc >/dev/null 2>&1; then
+    echo "tuner: falta 'swiftc'. Instalá Xcode Command Line Tools: xcode-select --install" >&2
+    exit 1
+  fi
+  swiftc -O -o "$BIN" "$SWIFT_SRC" -framework AVFoundation
+fi
+
+exec "$BIN" "$@"
